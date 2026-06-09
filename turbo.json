@@ -1,0 +1,32 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
+    "check": {
+      "dependsOn": ["transit"],
+      "outputs": []
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["out/**", "media/main.js", "media/main.css", "dist/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "clean": {
+      "cache": false
+    },
+    "package": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "outputs": ["*.vsix"]
+    },
+    "publish": {
+      "dependsOn": ["build"],
+      "cache": false
+    }
+  }
+}

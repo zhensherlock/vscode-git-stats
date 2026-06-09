@@ -1,0 +1,19 @@
+{
+  "name": "@git-stats/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./date-ranges": "./src/dateRanges.ts",
+    "./model": "./src/model.ts",
+    "./table-text": "./src/tableText.ts"
+  },
+  "scripts": {
+    "build": "pnpm run check && node -e \"require('fs').mkdirSync('dist',{recursive:true}); require('fs').writeFileSync('dist/.build-stamp','')\"",
+    "check": "tsc -p ./ --noEmit",
+    "clean": "rimraf dist"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

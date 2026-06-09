@@ -1,0 +1,22 @@
+{
+  "name": "@git-stats/webview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "clean": "rimraf dist ../../apps/extension/media/main.js ../../apps/extension/media/main.css",
+    "dev": "vite build --watch"
+  },
+  "dependencies": {
+    "@git-stats/shared": "workspace:*",
+    "svelte": "^5.56.3"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.1.2",
+    "svelte-check": "^4.6.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.16"
+  }
+}

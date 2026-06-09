@@ -1,0 +1,14 @@
+node_modules/
+out/
+apps/extension/out/
+apps/extension/*.vsix
+apps/extension/media/main.css
+apps/extension/media/main.js
+packages/shared/dist/
+packages/webview/dist/
+*.vsix
+.vscode-test/
+.idea/
+.turbo/
+*.tsbuildinfo
+coverage/

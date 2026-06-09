@@ -1,0 +1,11 @@
+node_modules
+.turbo
+**/.turbo
+**/dist
+**/out
+.agents
+apps/extension/media/main.js
+apps/extension/media/main.css
+apps/extension/*.vsix
+pnpm-lock.yaml
+coverage

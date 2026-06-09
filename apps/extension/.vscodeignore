@@ -1,0 +1,16 @@
+.vscode/**
+.vscode-test/**
+.idea/**
+.agents/**
+.turbo/**
+.gitignore
+node_modules/**
+scripts/**
+src/**
+skills-lock.json
+tsdown.config.mts
+tsconfig.json
+**/*.map
+*.vsix
+CLAUDE.md
+AGENTS.md

@@ -1,0 +1,166 @@
+{
+  "name": "git-stats",
+  "displayName": "Git Stats",
+  "description": "Author-level Git activity stats for the current workspace, with date ranges, excludes, copy, and CSV export.",
+  "version": "0.1.0",
+  "publisher": "zhensherlock",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zhensherlock/vscode-git-stats.git"
+  },
+  "engines": {
+    "vscode": "^1.120.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "git",
+    "stats",
+    "statistics",
+    "commits",
+    "productivity"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onView:gitStats.view",
+    "onCommand:gitStats.focus",
+    "onCommand:gitStats.refresh",
+    "onCommand:gitStats.copySelected",
+    "onCommand:gitStats.copyAll",
+    "onCommand:gitStats.exportCsv",
+    "onCommand:gitStats.openSettings"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "gitStats.focus",
+        "title": "Git Stats: Focus View"
+      },
+      {
+        "command": "gitStats.refresh",
+        "title": "Git Stats: Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "gitStats.copySelected",
+        "title": "Git Stats: Copy Selected Rows",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "gitStats.copyAll",
+        "title": "Git Stats: Copy Visible Rows",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "gitStats.exportCsv",
+        "title": "Git Stats: Export CSV",
+        "icon": "$(save-as)"
+      },
+      {
+        "command": "gitStats.openSettings",
+        "title": "Git Stats: Open Settings",
+        "icon": "$(gear)"
+      }
+    ],
+    "configuration": {
+      "title": "Git Stats",
+      "properties": {
+        "gitStats.mode": {
+          "type": "string",
+          "enum": [
+            "fast_summary",
+            "detailed"
+          ],
+          "enumItemLabels": [
+            "Fast Summary",
+            "Detailed"
+          ],
+          "default": "fast_summary",
+          "description": "The default stats mode used when the Git Stats view opens. Fast Summary omits commit counts and sorts by added lines; Detailed includes commit counts."
+        },
+        "gitStats.exclude": {
+          "type": "string",
+          "default": "",
+          "description": "Newline-delimited paths to exclude from Git stats. Paths are relative to the workspace root and are normalized from backslashes to slashes."
+        },
+        "gitStats.gitPath": {
+          "type": "string",
+          "default": "git",
+          "description": "Git executable path used for statistics commands."
+        },
+        "gitStats.defaultMode": {
+          "type": "string",
+          "enum": [
+            "Top-speed",
+            "Advanced"
+          ],
+          "default": "Top-speed",
+          "description": "Deprecated legacy mode setting kept for older VS Code builds.",
+          "deprecationMessage": "Use gitStats.mode with fast_summary or detailed."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "gitStats",
+          "title": "Git Stats",
+          "icon": "media/activity-icon.svg"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "gitStats.refresh",
+          "when": "view == gitStats.view",
+          "group": "navigation@1"
+        },
+        {
+          "command": "gitStats.exportCsv",
+          "when": "view == gitStats.view",
+          "group": "navigation@2"
+        },
+        {
+          "command": "gitStats.openSettings",
+          "when": "view == gitStats.view",
+          "group": "navigation@3"
+        }
+      ]
+    },
+    "views": {
+      "gitStats": [
+        {
+          "type": "webview",
+          "id": "gitStats.view",
+          "name": "Git Stats"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "pnpm run copy:webview-assets && tsdown",
+    "check": "tsc -p ./ --noEmit",
+    "clean": "rimraf out git-stats-*.vsix",
+    "copy:webview-assets": "node scripts/copy-webview-assets.mjs",
+    "dev": "tsdown --watch",
+    "package": "vsce package --no-dependencies",
+    "publish": "vsce publish --no-dependencies",
+    "vscode:prepublish": "pnpm run build"
+  },
+  "devDependencies": {
+    "@git-stats/shared": "workspace:*",
+    "@git-stats/webview": "workspace:*",
+    "@types/node": "^20.19.42",
+    "@types/vscode": "^1.120.0",
+    "@vscode/vsce": "^3.9.2",
+    "tsdown": "^0.22.2",
+    "typescript": "^5.9.3"
+  }
+}
