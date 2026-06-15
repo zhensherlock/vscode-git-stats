@@ -157,7 +157,7 @@
   "devDependencies": {
     "@git-stats/shared": "workspace:*",
     "@git-stats/webview": "workspace:*",
-    "@types/node": "^20.19.42",
+    "@types/node": "^20.19.43",
     "@types/vscode": "^1.120.0",
     "@vscode/vsce": "^3.9.2",
     "tsdown": "^0.22.2",

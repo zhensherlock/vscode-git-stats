@@ -11,7 +11,7 @@ Git Stats shows author-level Git activity for the active VS Code workspace. It i
 
 ## Requirements
 
-- VS Code 1.88 or newer.
+- VS Code 1.120 or newer.
 - Git available on `PATH`, or set `gitStats.gitPath` to the Git executable path.
 - Open a folder inside a Git work tree before refreshing the view.
 
