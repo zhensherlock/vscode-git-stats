@@ -3,8 +3,16 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
-  import type { GitStatsState, GitStatsViewData, StatsMode } from "@git-stats/shared/model";
-  import Actions from "./components/Actions.svelte";
+  import {
+    emptyBranchInfo,
+    normalizeBranchScope,
+    normalizePathFilterText,
+    type BranchInfo,
+    type BranchScope,
+    type GitStatsState,
+    type GitStatsViewData,
+    type StatsMode
+  } from "@git-stats/shared/model";
   import Controls from "./components/Controls.svelte";
   import StatePanel from "./components/StatePanel.svelte";
   import StatsTable from "./components/StatsTable.svelte";
@@ -15,7 +23,6 @@
     defaultSortForMode,
     filterRows,
     sortRows,
-    statusTextForRows,
     summaryTotalsForRows,
     valueForColumn
   } from "./table";
@@ -30,6 +37,9 @@
   let exclude = $state(initialState.exclude);
   let dateRange = $state(initialState.dateRange);
   let authorFilter = $state(initialState.authorFilter);
+  let pathFilter = $state(initialState.pathFilter);
+  let branchScope: BranchScope = $state.raw(initialState.branchScope);
+  let branchInfo: BranchInfo = $state.raw(window.__INITIAL_BRANCH_INFO__ ?? emptyBranchInfo);
   let dateRangeInvalid = $state(false);
   let loading = $state(false);
   let currentData = $state.raw<GitStatsViewData | null>(null);
@@ -39,6 +49,11 @@
   let lastSelectedIndex = $state(-1);
 
   let sourceRows = $derived(currentData?.rows ?? []);
+  let availableAuthors = $derived(
+    Array.from(new Set(sourceRows.map((row) => row.author.trim()).filter(Boolean))).sort((left, right) =>
+      left.localeCompare(right, undefined, { sensitivity: "base" })
+    )
+  );
   let currentColumns = $derived(columnsForMode(currentData ? currentData.mode : mode));
   let filteredRows = $derived(filterRows(sourceRows, authorFilter));
   let visibleRows = $derived(sortRows(filteredRows, sortState));
@@ -46,9 +61,8 @@
   let summaryTotals = $derived(summaryTotalsForRows(visibleRows));
   let hasRows = $derived(visibleRows.length > 0);
   let emptyText = $derived(
-    sourceRows.length === 0 ? "No Git changes in this date range." : "No rows match the author filter."
+    sourceRows.length === 0 ? "No Git changes in this date range." : "No rows match the user filter."
   );
-  let statusText = $derived(getStatusText());
 
   onMount(() => {
     applyState(vscode.getState() ?? window.__INITIAL_STATE__);
@@ -86,6 +100,17 @@
       return;
     }
 
+    if (message.type === "branchInfo") {
+      branchInfo = message.payload;
+      return;
+    }
+
+    if (message.type === "pathsSelected") {
+      pathFilter = normalizePathFilterText(message.payload.pathFilter);
+      refreshWithCurrentState();
+      return;
+    }
+
     if (message.type === "requestSnapshot") {
       if (message.payload?.action === "copySelected") {
         postSnapshot("copy", true);
@@ -108,11 +133,9 @@
     }
   }
 
-  function refresh(event: SubmitEvent) {
-    event.preventDefault();
-
-    const parsedRange = parseDateRange(dateRange);
-    if (!parsedRange) {
+  function refresh() {
+    const parsedRange = dateRange.trim() ? parseDateRange(dateRange) : undefined;
+    if (dateRange.trim() && !parsedRange) {
       dateRangeInvalid = true;
       showState({
         title: "Invalid date range",
@@ -123,7 +146,13 @@
     }
 
     dateRangeInvalid = false;
-    dateRange = formatDateRange(parsedRange);
+    if (parsedRange) {
+      dateRange = formatDateRange(parsedRange);
+    }
+    refreshWithCurrentState();
+  }
+
+  function refreshWithCurrentState() {
     const nextState = readState();
     vscode.setState(nextState);
     vscode.postMessage({
@@ -133,7 +162,7 @@
   }
 
   function readState(): GitStatsState {
-    return viewStateFromValues(mode, exclude, dateRange, authorFilter);
+    return viewStateFromValues(mode, exclude, dateRange, authorFilter, pathFilter, branchScope);
   }
 
   function applyState(state: Partial<GitStatsState> | undefined) {
@@ -146,6 +175,8 @@
     exclude = normalizedState.exclude;
     dateRange = normalizedState.dateRange;
     authorFilter = normalizedState.authorFilter;
+    pathFilter = normalizedState.pathFilter;
+    branchScope = normalizedState.branchScope;
     saveState();
   }
 
@@ -164,20 +195,49 @@
     saveState();
   }
 
-  function updateMode(value: StatsMode) {
-    mode = value;
+  function updatePathFilter(value: string) {
+    pathFilter = value;
     saveState();
   }
 
-  function updateExclude(value: string) {
-    exclude = value;
-    saveState();
+  function updateBranchScope(value: BranchScope) {
+    branchScope = normalizeBranchScope(value);
+    refreshWithCurrentState();
   }
 
   function applyPreset(preset: DatePreset) {
     dateRange = formatDateRange(rangeForPreset(preset));
     dateRangeInvalid = false;
-    saveState();
+    refreshWithCurrentState();
+  }
+
+  function applyDateRange() {
+    refresh();
+  }
+
+  function clearDateRange() {
+    dateRange = "";
+    dateRangeInvalid = false;
+    refreshWithCurrentState();
+  }
+
+  function applyPathFilter() {
+    pathFilter = normalizePathFilterText(pathFilter);
+    refreshWithCurrentState();
+  }
+
+  function clearPathFilter() {
+    pathFilter = "";
+    refreshWithCurrentState();
+  }
+
+  function requestPathSelection() {
+    vscode.postMessage({
+      type: "selectPaths",
+      payload: {
+        currentPaths: pathFilter
+      }
+    });
   }
 
   function showState(panel: StatePanelData) {
@@ -240,31 +300,11 @@
     });
   }
 
-  function openSettings() {
-    vscode.postMessage({ type: "openSettings" });
-  }
-
   function replaceSelectedAuthors(authors: Iterable<string>) {
     selectedAuthors.clear();
     for (const author of authors) {
       selectedAuthors.add(author);
     }
-  }
-
-  function getStatusText(): string {
-    if (loading) {
-      return "Loading Git history...";
-    }
-    if (statePanel) {
-      return statePanel.title;
-    }
-    if (!currentData) {
-      return "Loading...";
-    }
-    if (!hasRows) {
-      return "No rows";
-    }
-    return statusTextForRows(currentData.mode, summaryTotals);
   }
 
   function isEditableTarget(target: EventTarget | null): boolean {
@@ -276,34 +316,24 @@
 
 <main class="app">
   <Controls
-    {mode}
     {dateRange}
     {authorFilter}
-    {exclude}
+    {pathFilter}
+    {branchScope}
+    {branchInfo}
+    {availableAuthors}
     {dateRangeInvalid}
-    {loading}
-    onRefresh={refresh}
     onDateRangeInput={updateDateRange}
     onAuthorFilterInput={updateAuthorFilter}
-    onModeChange={updateMode}
-    onExcludeInput={updateExclude}
+    onPathFilterInput={updatePathFilter}
+    onBranchScopeChange={updateBranchScope}
     onPreset={applyPreset}
+    onApplyDateRange={applyDateRange}
+    onClearDateRange={clearDateRange}
+    onApplyPathFilter={applyPathFilter}
+    onClearPathFilter={clearPathFilter}
+    onRequestPathSelection={requestPathSelection}
   />
-
-  <Actions
-    {hasRows}
-    selectedCount={selectedRows.length}
-    onCopySelected={() => postSnapshot("copy", true)}
-    onCopyAll={() => postSnapshot("copy", false)}
-    onExportCsv={() => postSnapshot("exportCsv", false)}
-    onOpenSettings={openSettings}
-  />
-
-  {#if hasRows}
-    <SummaryPanel mode={currentData?.mode ?? mode} totals={summaryTotals} />
-  {/if}
-
-  <div class="status">{statusText}</div>
 
   {#if statePanel}
     <StatePanel panel={statePanel} />
@@ -318,4 +348,8 @@
     onSort={toggleSort}
     onSelectRow={selectRow}
   />
+
+  {#if hasRows}
+    <SummaryPanel mode={currentData?.mode ?? mode} totals={summaryTotals} />
+  {/if}
 </main>

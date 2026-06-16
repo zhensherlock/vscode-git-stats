@@ -1,7 +1,7 @@
 {
   "name": "git-stats",
   "displayName": "Git Stats",
-  "description": "Author-level Git activity stats for the current workspace, with date ranges, excludes, copy, and CSV export.",
+  "description": "Author-level Git activity stats for VS Code, with date, branch, user, path, exclude, copy, and CSV export workflows.",
   "version": "0.1.0",
   "publisher": "zhensherlock",
   "license": "MIT",
@@ -50,7 +50,7 @@
       {
         "command": "gitStats.copySelected",
         "title": "Git Stats: Copy Selected Rows",
-        "icon": "$(copy)"
+        "icon": "$(list-selection)"
       },
       {
         "command": "gitStats.copyAll",
@@ -118,19 +118,24 @@
     "menus": {
       "view/title": [
         {
-          "command": "gitStats.refresh",
+          "command": "gitStats.copySelected",
           "when": "view == gitStats.view",
           "group": "navigation@1"
         },
         {
-          "command": "gitStats.exportCsv",
+          "command": "gitStats.copyAll",
           "when": "view == gitStats.view",
           "group": "navigation@2"
         },
         {
-          "command": "gitStats.openSettings",
+          "command": "gitStats.exportCsv",
           "when": "view == gitStats.view",
           "group": "navigation@3"
+        },
+        {
+          "command": "gitStats.openSettings",
+          "when": "view == gitStats.view",
+          "group": "navigation@4"
         }
       ]
     },

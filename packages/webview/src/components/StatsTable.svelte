@@ -16,6 +16,41 @@
   }
 
   let { columns, rows, sortState, selectedAuthors, emptyText, onSort, onSelectRow }: Props = $props();
+
+  function columnLabel(column: Column): string {
+    if (column.key === "addedLines") {
+      return "+";
+    }
+    if (column.key === "deletedLines") {
+      return "-";
+    }
+    if (column.key === "modifiedFileCount") {
+      return "Files";
+    }
+    return column.title;
+  }
+
+  function initialsFor(author: string): string {
+    const parts = author.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) {
+      return "--";
+    }
+    const initials = parts.length === 1 ? parts[0].slice(0, 2) : `${parts[0][0]}${parts[parts.length - 1][0]}`;
+    return initials.toUpperCase();
+  }
+
+  function avatarHue(author: string): number {
+    let hash = 0;
+    for (const character of author) {
+      hash = (hash << 5) - hash + character.charCodeAt(0);
+      hash |= 0;
+    }
+    return Math.abs(hash) % 360;
+  }
+
+  function hasMetricValue(value: string | number): boolean {
+    return typeof value === "number" && value !== 0;
+  }
 </script>
 
 <div class="table-shell">
@@ -32,9 +67,14 @@
                   : "descending"
                 : undefined}
             >
-              <button class:numeric={column.numeric} type="button" onclick={() => onSort(column.key)}>
-                {column.title}{#if sortState.key === column.key}
-                  {sortState.direction === "asc" ? "asc" : "desc"}{/if}
+              <button
+                class:numeric={column.numeric}
+                type="button"
+                title={column.title}
+                onclick={() => onSort(column.key)}
+              >
+                {columnLabel(column)}{#if sortState.key === column.key}
+                  <span class={`sort-indicator ${sortState.direction}`} aria-hidden="true"></span>{/if}
               </button>
             </th>
           {/each}
@@ -50,8 +90,22 @@
           >
             {#each columns as column (column.key)}
               {@const value = valueForColumn(row, column.key)}
-              <td class:numeric={column.numeric}>
-                {#if typeof value === "number"}
+              <td
+                class:numeric={column.numeric}
+                class:metric-added={column.key === "addedLines" && hasMetricValue(value)}
+                class:metric-deleted={column.key === "deletedLines" && hasMetricValue(value)}
+                class:metric-files={column.key === "modifiedFileCount"}
+                class:metric-commits={column.key === "commitCount" && hasMetricValue(value)}
+                class:zero={typeof value === "number" && value === 0}
+              >
+                {#if column.key === "author"}
+                  <span class="author-person">
+                    <span class="author-avatar" style={`--avatar-hue: ${avatarHue(row.author)}deg`}>
+                      {initialsFor(row.author)}
+                    </span>
+                    <span class="author-name">{value}</span>
+                  </span>
+                {:else if typeof value === "number"}
                   {formatNumber(value)}
                 {:else}
                   {value}

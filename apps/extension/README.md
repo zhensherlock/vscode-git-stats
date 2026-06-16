@@ -4,9 +4,9 @@ Git Stats shows author-level Git activity for the active VS Code workspace. It i
 
 - Fast Summary mode: authors, lines added, lines deleted, and modified files, sorted by added lines.
 - Detailed mode: Fast Summary columns plus commit counts, sorted by commits by default.
-- Date range filtering with This Week, Last 7 Days, and This Month presets.
-- Author filtering in the table.
-- Newline-delimited excluded paths relative to the workspace root.
+- Toolbar filtering by date range, branch scope, user, and workspace-relative paths.
+- Date range filtering with This Week, Last 7 Days, This Month, custom ranges, or all history.
+- Newline-delimited excluded paths relative to the workspace root in settings.
 - Copy selected rows, copy visible rows, and export visible rows to CSV.
 
 ## Requirements
@@ -18,10 +18,12 @@ Git Stats shows author-level Git activity for the active VS Code workspace. It i
 ## Usage
 
 1. Open the Git Stats view from the Activity Bar.
-2. Choose a date range. Text input accepts `yyyy-MM-dd - yyyy-MM-dd`, `yyyy-MM-dd ~ yyyy-MM-dd`, `yyyy-MM-dd to yyyy-MM-dd`, and `yyyy-MM-dd 至 yyyy-MM-dd`.
-3. Pick `Fast Summary` or `Detailed`.
-4. Add excluded paths if needed, one path per line.
+2. Use the Date, Branch, User, and Paths toolbar chips to focus the report.
+3. Date input accepts `yyyy-MM-dd - yyyy-MM-dd`, `yyyy-MM-dd ~ yyyy-MM-dd`, `yyyy-MM-dd to yyyy-MM-dd`, and `yyyy-MM-dd 至 yyyy-MM-dd`; clear it to report across all history.
+4. Use Settings to pick `Fast Summary` or `Detailed`, and to add excluded paths one path per line.
 5. Click `Refresh`.
+
+The Paths chip temporarily includes selected project-relative files or folders in the current report. Excluded paths in settings still remove noisy files from every calculation.
 
 Rows can be sorted by clicking table headers. Click rows to select them, use multi-select with Cmd/Ctrl-click, and use Shift-click for ranges.
 

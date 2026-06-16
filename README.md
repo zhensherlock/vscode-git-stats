@@ -16,7 +16,9 @@ statistics behavior while using a VS Code Activity Bar webview.
   modified files, and, in Detailed mode, commits.
 - **Flexible date ranges:** use This Week, Last 7 Days, This Month, or a custom
   range entered with `-`, `~`, `to`, or `至` between two `yyyy-MM-dd` dates.
-- **Author filtering:** narrow large repositories to matching contributors.
+  Clear the date chip to report across all history.
+- **Focused filtering:** narrow reports by date range, branch scope, exact
+  authors, and workspace-relative paths.
 - **Two calculation modes:** use Fast Summary for quick line-based ranking, or
   Detailed when commit counts matter.
 - **Noise control:** exclude generated folders, vendor code, build outputs, or
@@ -50,12 +52,16 @@ with VS Code's **Extensions: Install from VSIX...** command.
 1. Open a Git-backed folder in VS Code.
 2. Open the **Git Stats** view from the Activity Bar, or run
    **Git Stats: Focus View** from the Command Palette.
-3. Choose a date range. Presets are available for This Week, Last 7 Days, and
-   This Month. Custom input accepts `yyyy-MM-dd - yyyy-MM-dd`,
+3. Use the toolbar chips to choose a date range, branch scope, user filter, or
+   temporary path include filter. Date presets are available for This Week,
+   Last 7 Days, and This Month. Custom input accepts `yyyy-MM-dd - yyyy-MM-dd`,
    `yyyy-MM-dd ~ yyyy-MM-dd`, `yyyy-MM-dd to yyyy-MM-dd`, and
    `yyyy-MM-dd 至 yyyy-MM-dd`.
-4. Filter by author or add excluded paths when needed.
-5. Choose Fast Summary or Detailed mode.
+4. Use **Settings** to choose Fast Summary or Detailed mode, and to add excluded
+   paths when needed.
+5. Branch scopes include the current branch, `HEAD`, all local branches,
+   selected local/remote branches, and a custom revision range such as
+   `main..feature`.
 6. Click **Refresh**.
 
 Rows can be sorted by clicking table headers. Click a row to select it,
@@ -88,6 +94,10 @@ counts, includes the same line and file totals, and sorts by commits by default.
 Excluded paths are trimmed, deduplicated, normalized from `\` to `/`, and passed
 to Git as pathspec arguments after `--`, for example `.` and
 `:(exclude)path/to/generated`.
+
+The toolbar **Paths** filter temporarily includes only specific
+workspace-relative files or folders in the current report. Include pathspecs are
+validated and passed before excluded pathspecs, matching the IntelliJ version.
 
 ## Repository Layout
 

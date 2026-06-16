@@ -1,4 +1,4 @@
-import type { GitStatsState, GitStatsViewData } from "@git-stats/shared/model";
+import type { BranchInfo, GitStatsState, GitStatsViewData } from "@git-stats/shared/model";
 
 export type SortKey = "author" | "commitCount" | "addedLines" | "deletedLines" | "modifiedFileCount";
 export type SortDirection = "asc" | "desc";
@@ -35,4 +35,6 @@ export type HostMessage =
   | { type: "loading"; payload?: Partial<GitStatsState> }
   | { type: "result"; payload: { state?: Partial<GitStatsState>; result: GitStatsViewData } }
   | { type: "state"; payload: StatePanelData & { state?: Partial<GitStatsState> } }
+  | { type: "branchInfo"; payload: BranchInfo }
+  | { type: "pathsSelected"; payload: { pathFilter: string } }
   | { type: "requestSnapshot"; payload?: { action?: SnapshotAction } };

@@ -1,4 +1,4 @@
-import type { GitStatsState } from "@git-stats/shared/model";
+import type { BranchInfo, GitStatsState } from "@git-stats/shared/model";
 
 export interface VsCodeApi {
   getState(): Partial<GitStatsState> | undefined;
@@ -9,6 +9,7 @@ export interface VsCodeApi {
 declare global {
   interface Window {
     __INITIAL_STATE__?: Partial<GitStatsState>;
+    __INITIAL_BRANCH_INFO__?: BranchInfo;
   }
 
   function acquireVsCodeApi(): VsCodeApi;

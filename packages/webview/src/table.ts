@@ -9,14 +9,14 @@ export function formatNumber(value: number): string {
 
 export function columnsForMode(mode: StatsMode): Column[] {
   const columns: Column[] = [{ key: "author", title: "Author", numeric: false }];
-  if (mode === MODE_DETAILED) {
-    columns.push({ key: "commitCount", title: "Commits", numeric: true });
-  }
   columns.push(
     { key: "addedLines", title: "Lines Added", numeric: true },
     { key: "deletedLines", title: "Lines Deleted", numeric: true },
     { key: "modifiedFileCount", title: "Modified Files", numeric: true }
   );
+  if (mode === MODE_DETAILED) {
+    columns.push({ key: "commitCount", title: "Commits", numeric: true });
+  }
   return columns;
 }
 
@@ -25,11 +25,13 @@ export function defaultSortForMode(mode: StatsMode): SortState {
 }
 
 export function filterRows(rows: StatsTableRow[], authorFilter: string): StatsTableRow[] {
-  const needle = authorFilter.trim().toLowerCase();
-  if (!needle) {
+  const selectedAuthors = authorFilterTokens(authorFilter);
+  if (selectedAuthors.length === 0) {
     return rows.slice();
   }
-  return rows.filter((row) => row.author.toLowerCase().includes(needle));
+  return rows.filter((row) =>
+    selectedAuthors.some((author) => row.author.localeCompare(author, undefined, { sensitivity: "accent" }) === 0)
+  );
 }
 
 export function sortRows(rows: StatsTableRow[], sortState: SortState): StatsTableRow[] {
@@ -64,13 +66,23 @@ export function summaryTotalsForRows(rows: StatsTableRow[]): SummaryTotals {
   };
 }
 
-export function statusTextForRows(mode: StatsMode, totals: SummaryTotals): string {
-  if (mode === MODE_DETAILED) {
-    return `Authors: ${formatNumber(totals.authors)}   Commits: ${formatNumber(totals.commits)}   Lines Added: ${formatNumber(totals.added)}   Lines Deleted: ${formatNumber(totals.deleted)}   Modified Files: ${formatNumber(totals.files)}`;
-  }
-  return `Authors: ${formatNumber(totals.authors)}   Lines Added: ${formatNumber(totals.added)}   Lines Deleted: ${formatNumber(totals.deleted)}   Modified Files: ${formatNumber(totals.files)}`;
-}
-
 function sumRows(rows: StatsTableRow[], key: keyof StatsTableRow): number {
   return rows.reduce((total, row) => total + Number(row[key] || 0), 0);
+}
+
+function authorFilterTokens(authorFilter: string): string[] {
+  const seen = new Set<string>();
+  const tokens: string[] = [];
+
+  for (const token of authorFilter.split(/\||\r?\n/)) {
+    const normalizedToken = token.trim();
+    const normalizedKey = normalizedToken.toLocaleLowerCase();
+    if (!normalizedToken || seen.has(normalizedKey)) {
+      continue;
+    }
+    seen.add(normalizedKey);
+    tokens.push(normalizedToken);
+  }
+
+  return tokens;
 }

@@ -1,10 +1,15 @@
 import * as path from "path";
 import * as vscode from "vscode";
-import { formatDateRange, parseDateRange, thisWeekDateTimeRange } from "@git-stats/shared/date-ranges";
-import { collectGitStats, rowsForReport } from "./gitStatsService";
+import { formatDateRange, parseDateRange } from "@git-stats/shared/date-ranges";
+import { collectBranchInfo, collectGitStats, normalizeSelectedPathsText, rowsForReport } from "./gitStatsService";
 import {
   MODE_FAST_SUMMARY,
+  defaultBranchScope,
+  emptyBranchInfo,
+  normalizeBranchScope,
   normalizeExcludeText,
+  normalizePathFilterText,
+  type BranchInfo,
   normalizeStatsMode,
   type GitStatsState,
   type GitStatsViewData,
@@ -19,6 +24,7 @@ type IncomingMessage =
   | { type: "refresh"; payload?: Partial<GitStatsState> }
   | { type: "copy"; payload?: { snapshot?: TableSnapshot; selectedOnly?: boolean } }
   | { type: "exportCsv"; payload?: { snapshot?: TableSnapshot } }
+  | { type: "selectPaths"; payload?: { currentPaths?: string } }
   | { type: "openSettings" };
 
 export class GitStatsViewProvider implements vscode.WebviewViewProvider {
@@ -26,10 +32,26 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
 
   private view?: vscode.WebviewView;
   private state: GitStatsState;
+  private branchInfo: BranchInfo = emptyBranchInfo;
   private refreshRun = 0;
 
   constructor(private readonly context: vscode.ExtensionContext) {
     this.state = this.getInitialState();
+    this.context.subscriptions.push(
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (
+          event.affectsConfiguration("gitStats.mode") ||
+          event.affectsConfiguration("gitStats.defaultMode") ||
+          event.affectsConfiguration("gitStats.exclude") ||
+          event.affectsConfiguration("gitStats.gitPath")
+        ) {
+          this.state = this.normalizeState(this.state);
+          if (this.view) {
+            void this.refresh();
+          }
+        }
+      })
+    );
   }
 
   public resolveWebviewView(webviewView: vscode.WebviewView) {
@@ -61,6 +83,8 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
     this.state = this.normalizeState({ ...this.state, ...payload });
     await this.context.workspaceState.update(stateKey, this.state);
     const run = ++this.refreshRun;
+
+    void this.refreshBranchInfo();
 
     await this.view.webview.postMessage({
       type: "loading",
@@ -153,6 +177,9 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
       case "exportCsv":
         await this.exportSnapshot(message.payload?.snapshot);
         break;
+      case "selectPaths":
+        await this.selectPaths(message.payload?.currentPaths);
+        break;
       case "openSettings":
         this.openSettings();
         break;
@@ -203,8 +230,37 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
     void vscode.window.showInformationMessage(`Exported Git stats to ${finalUri.fsPath}`);
   }
 
+  private async selectPaths(currentPaths: string | undefined) {
+    const folder = currentWorkspaceFolder();
+    if (!folder) {
+      return;
+    }
+
+    const selectedUris = await vscode.window.showOpenDialog({
+      canSelectFiles: true,
+      canSelectFolders: true,
+      canSelectMany: true,
+      defaultUri: folder.uri,
+      openLabel: "Select",
+      title: "Select Paths to Filter by"
+    });
+    if (!selectedUris || selectedUris.length === 0) {
+      return;
+    }
+
+    const selectedPaths = selectedUris
+      .map((uri) => workspaceRelativePath(folder.uri.fsPath, uri.fsPath))
+      .filter((value): value is string => Boolean(value));
+    await this.view?.webview.postMessage({
+      type: "pathsSelected",
+      payload: {
+        pathFilter: normalizeSelectedPathsText(currentPaths ?? "", selectedPaths)
+      }
+    });
+  }
+
   private defaultCsvUri(): vscode.Uri | undefined {
-    const folder = vscode.workspace.workspaceFolders?.[0];
+    const folder = currentWorkspaceFolder();
     if (!folder) {
       return undefined;
     }
@@ -219,22 +275,41 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
     return this.normalizeState({
       mode: normalizeStatsMode(configuredMode),
       exclude: normalizeExcludeText(config.get("exclude", "")),
-      dateRange: formatDateRange(thisWeekDateTimeRange()),
+      dateRange: "",
       authorFilter: "",
+      pathFilter: "",
+      branchScope: defaultBranchScope,
       ...persistedState
     });
   }
 
   private normalizeState(value: Partial<GitStatsState>): GitStatsState {
-    const fallbackRange = formatDateRange(thisWeekDateTimeRange());
-    const parsedRange = typeof value.dateRange === "string" ? parseDateRange(value.dateRange) : undefined;
+    const config = vscode.workspace.getConfiguration("gitStats");
+    const configuredMode = config.get("mode", config.get("defaultMode", MODE_FAST_SUMMARY));
+    const dateRangeText = typeof value.dateRange === "string" ? value.dateRange.trim() : "";
+    const parsedRange = dateRangeText ? parseDateRange(dateRangeText) : undefined;
 
     return {
-      mode: normalizeStatsMode(value.mode),
-      exclude: normalizeExcludeText(value.exclude),
-      dateRange: parsedRange ? formatDateRange(parsedRange) : fallbackRange,
-      authorFilter: typeof value.authorFilter === "string" ? value.authorFilter.trim() : ""
+      mode: normalizeStatsMode(configuredMode),
+      exclude: normalizeExcludeText(config.get("exclude", "")),
+      dateRange: parsedRange ? formatDateRange(parsedRange) : "",
+      authorFilter: typeof value.authorFilter === "string" ? value.authorFilter.trim() : "",
+      pathFilter: normalizePathFilterText(value.pathFilter),
+      branchScope: normalizeBranchScope(value.branchScope)
     };
+  }
+
+  private async refreshBranchInfo() {
+    const result = await collectBranchInfo();
+    if (result.kind !== "success") {
+      return;
+    }
+
+    this.branchInfo = result.branchInfo;
+    await this.view?.webview.postMessage({
+      type: "branchInfo",
+      payload: this.branchInfo
+    });
   }
 
   private getHtml(webview: vscode.Webview) {
@@ -242,6 +317,7 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
     const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, "media", "main.css"));
     const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, "media", "main.js"));
     const initialState = JSON.stringify(this.state).replace(/</g, "\\u003c");
+    const initialBranchInfo = JSON.stringify(this.branchInfo).replace(/</g, "\\u003c");
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -255,6 +331,7 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
 <body>
   <div id="app"></div>
   <script nonce="${nonce}">window.__INITIAL_STATE__ = ${initialState};</script>
+  <script nonce="${nonce}">window.__INITIAL_BRANCH_INFO__ = ${initialBranchInfo};</script>
   <script nonce="${nonce}" src="${scriptUri}"></script>
 </body>
 </html>`;
@@ -275,4 +352,26 @@ function getNonce() {
     nonce += chars.charAt(Math.floor(Math.random() * chars.length));
   }
   return nonce;
+}
+
+function workspaceRelativePath(workspacePath: string, selectedPath: string): string | undefined {
+  const relativePath = path.relative(workspacePath, selectedPath).replace(/\\/g, "/");
+  if (!relativePath) {
+    return ".";
+  }
+  if (relativePath.startsWith("../") || relativePath === ".." || path.isAbsolute(relativePath)) {
+    return undefined;
+  }
+  return relativePath;
+}
+
+function currentWorkspaceFolder(): vscode.WorkspaceFolder | undefined {
+  const folders = vscode.workspace.workspaceFolders;
+  if (!folders || folders.length === 0) {
+    return undefined;
+  }
+
+  const activeUri = vscode.window.activeTextEditor?.document.uri;
+  const activeFolder = activeUri ? vscode.workspace.getWorkspaceFolder(activeUri) : undefined;
+  return activeFolder ?? folders[0];
 }

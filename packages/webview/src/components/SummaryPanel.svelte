@@ -14,26 +14,26 @@
 </script>
 
 <section class="summary">
-  <div>
+  <div class="summary-card metric-authors">
     <span>Authors</span>
     <strong>{formatNumber(totals.authors)}</strong>
   </div>
   {#if mode === MODE_DETAILED}
-    <div>
+    <div class="summary-card metric-commits">
       <span>Commits</span>
       <strong>{formatNumber(totals.commits)}</strong>
     </div>
   {/if}
-  <div>
-    <span>Lines Added</span>
+  <div class="summary-card metric-added">
+    <span>Added</span>
     <strong>{formatNumber(totals.added)}</strong>
   </div>
-  <div>
-    <span>Lines Deleted</span>
+  <div class="summary-card metric-deleted">
+    <span>Deleted</span>
     <strong>{formatNumber(totals.deleted)}</strong>
   </div>
-  <div>
-    <span>Modified Files</span>
+  <div class="summary-card metric-files">
+    <span>Files</span>
     <strong>{formatNumber(totals.files)}</strong>
   </div>
 </section>

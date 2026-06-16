@@ -2,8 +2,18 @@ import { spawn } from "child_process";
 import * as fs from "fs";
 import * as vscode from "vscode";
 import {
+  BRANCH_SCOPE_ALL_LOCAL,
+  BRANCH_SCOPE_CUSTOM,
+  BRANCH_SCOPE_HEAD,
+  BRANCH_SCOPE_SELECTED,
+  emptyBranchInfo,
   MODE_DETAILED,
+  normalizeBranchScope,
+  normalizePathFilterText,
+  parsePathFilterPaths,
   parseExcludePaths,
+  type BranchInfo,
+  type BranchScope,
   type GitStatsState,
   type StatsMode,
   type StatsTableRow
@@ -41,6 +51,13 @@ export type GitStatsResult =
       details?: string;
       notify?: boolean;
     };
+
+export type BranchInfoResult =
+  | {
+      kind: "success";
+      branchInfo: BranchInfo;
+    }
+  | GitStatsFailure;
 
 interface UserStats {
   author: string;
@@ -84,8 +101,9 @@ export async function collectGitStats(state: GitStatsState): Promise<GitStatsRes
     return failure("Unable to read project directory", "The project path is missing or unavailable.");
   }
 
-  const dateRange = parseDateRange(state.dateRange);
-  if (!dateRange) {
+  const dateRangeText = state.dateRange.trim();
+  const dateRange = dateRangeText ? parseDateRange(dateRangeText) : undefined;
+  if (dateRangeText && !dateRange) {
     return failure("Invalid date range", "Use yyyy-MM-dd - yyyy-MM-dd.");
   }
 
@@ -97,13 +115,15 @@ export async function collectGitStats(state: GitStatsState): Promise<GitStatsRes
     return repositoryCheck;
   }
 
-  const startDate = formatGitDateTime(dateRange.start);
-  const endDate = formatGitDateTime(dateRange.end);
+  const startDate = dateRange ? formatGitDateTime(dateRange.start) : undefined;
+  const endDate = dateRange ? formatGitDateTime(dateRange.end) : undefined;
   const excludePaths = parseExcludePaths(state.exclude);
+  const includePaths = parsePathFilterPaths(state.pathFilter);
+  const branchScope = normalizeBranchScope(state.branchScope);
   const statsResult =
     state.mode === MODE_DETAILED
-      ? await getDetailedUserStats(cwd, gitPath, startDate, endDate, excludePaths)
-      : await getFastSummaryUserStats(cwd, gitPath, startDate, endDate, excludePaths);
+      ? await getDetailedUserStats(cwd, gitPath, startDate, endDate, excludePaths, branchScope, includePaths)
+      : await getFastSummaryUserStats(cwd, gitPath, startDate, endDate, excludePaths, branchScope, includePaths);
 
   if (statsResult.kind === "failure") {
     return statsResult;
@@ -130,6 +150,58 @@ export async function collectGitStats(state: GitStatsState): Promise<GitStatsRes
   };
 }
 
+export async function collectBranchInfo(): Promise<BranchInfoResult> {
+  const workspaceFolder = getCurrentWorkspaceFolder();
+  if (!workspaceFolder || !fs.existsSync(workspaceFolder.uri.fsPath)) {
+    return failure("Unable to read project directory", "The project path is missing or unavailable.");
+  }
+
+  const cwd = workspaceFolder.uri.fsPath;
+  const gitPath = getConfiguredGitPath();
+  const repositoryCheck = await checkRepository(cwd, gitPath);
+  if (repositoryCheck) {
+    return repositoryCheck;
+  }
+
+  const currentBranchResult = await runGit(cwd, gitPath, ["branch", "--show-current"], gitRepositoryTimeoutMs);
+  const currentBranchFailure = commandFailure(currentBranchResult);
+  if (currentBranchFailure) {
+    return currentBranchFailure;
+  }
+
+  const localBranchesResult = await runGit(
+    cwd,
+    gitPath,
+    ["for-each-ref", "--format=%(refname:short)", "refs/heads"],
+    gitRepositoryTimeoutMs
+  );
+  const localBranchesFailure = commandFailure(localBranchesResult);
+  if (localBranchesFailure) {
+    return localBranchesFailure;
+  }
+
+  const remoteBranchesResult = await runGit(
+    cwd,
+    gitPath,
+    ["for-each-ref", "--format=%(refname:short)", "refs/remotes"],
+    gitRepositoryTimeoutMs
+  );
+  const remoteBranchesFailure = commandFailure(remoteBranchesResult);
+  if (remoteBranchesFailure) {
+    return remoteBranchesFailure;
+  }
+
+  return {
+    kind: "success",
+    branchInfo: {
+      ...emptyBranchInfo,
+      currentBranch: currentBranchResult.output.trim() || undefined,
+      localBranches: parseBranchLines(localBranchesResult.output),
+      remoteBranches: parseBranchLines(remoteBranchesResult.output).filter((branch) => !branch.endsWith("/HEAD"))
+    }
+  };
+}
+
 export function rowsForReport(report: GitStatsReport): StatsTableRow[] {
   return report.userStats.map((item) => ({
     author: item.author,
@@ -140,7 +212,7 @@ export function rowsForReport(report: GitStatsReport): StatsTableRow[] {
   }));
 }
 
-async function checkRepository(cwd: string, gitPath: string): Promise<GitStatsResult | undefined> {
+async function checkRepository(cwd: string, gitPath: string): Promise<GitStatsFailure | undefined> {
   const commandResult = await runGit(cwd, gitPath, ["rev-parse", "--is-inside-work-tree"], gitRepositoryTimeoutMs);
   const commandFailureResult = commandFailure(commandResult);
   if (commandFailureResult) {
@@ -161,9 +233,11 @@ async function checkRepository(cwd: string, gitPath: string): Promise<GitStatsRe
 async function getFastSummaryUserStats(
   cwd: string,
   gitPath: string,
-  startDate: string,
-  endDate: string,
-  excludePaths: string[]
+  startDate: string | undefined,
+  endDate: string | undefined,
+  excludePaths: string[],
+  branchScope: BranchScope,
+  includePaths: string[]
 ): Promise<StatsCollectionResult> {
   const commandResult = await runGit(
     cwd,
@@ -171,11 +245,11 @@ async function getFastSummaryUserStats(
     [
       "log",
       "--format=%aN",
-      `--since=${startDate}`,
-      `--until=${endDate}`,
+      ...buildDateArgs(startDate, endDate),
       "--numstat",
+      ...buildRevisionArgs(branchScope),
       "--",
-      ...buildPathspecArgs(excludePaths)
+      ...buildPathspecArgs(includePaths, excludePaths)
     ],
     gitLogTimeoutMs
   );
@@ -195,9 +269,11 @@ async function getFastSummaryUserStats(
 async function getDetailedUserStats(
   cwd: string,
   gitPath: string,
-  startDate: string,
-  endDate: string,
-  excludePaths: string[]
+  startDate: string | undefined,
+  endDate: string | undefined,
+  excludePaths: string[],
+  branchScope: BranchScope,
+  includePaths: string[]
 ): Promise<StatsCollectionResult> {
   const commandResult = await runGit(
     cwd,
@@ -206,10 +282,10 @@ async function getDetailedUserStats(
       "log",
       "--numstat",
       `--pretty=format:%x1f%h%x1f%ad%x1f%aN`,
-      `--since=${startDate}`,
-      `--until=${endDate}`,
+      ...buildDateArgs(startDate, endDate),
+      ...buildRevisionArgs(branchScope),
       "--",
-      ...buildPathspecArgs(excludePaths)
+      ...buildPathspecArgs(includePaths, excludePaths)
     ],
     gitLogTimeoutMs
   );
@@ -226,8 +302,30 @@ async function getDetailedUserStats(
   return { kind: "data", userStats: parseDetailed(commandResult.output) };
 }
 
-function buildPathspecArgs(excludePaths: string[]): string[] {
-  return [".", ...excludePaths.map((path) => `:(exclude)${path}`)];
+function buildDateArgs(startDate: string | undefined, endDate: string | undefined): string[] {
+  return [startDate ? `--since=${startDate}` : undefined, endDate ? `--until=${endDate}` : undefined].filter(
+    (value): value is string => Boolean(value)
+  );
+}
+
+function buildRevisionArgs(branchScope: BranchScope): string[] {
+  switch (branchScope.type) {
+    case BRANCH_SCOPE_HEAD:
+      return ["HEAD"];
+    case BRANCH_SCOPE_ALL_LOCAL:
+      return ["--branches"];
+    case BRANCH_SCOPE_SELECTED:
+      return branchScope.branches.map((branch) => branch.refName);
+    case BRANCH_SCOPE_CUSTOM:
+      return [branchScope.revisionRange];
+    default:
+      return [];
+  }
+}
+
+function buildPathspecArgs(includePaths: string[], excludePaths: string[]): string[] {
+  const includedPathspecs = includePaths.length > 0 ? includePaths : ["."];
+  return [...includedPathspecs, ...excludePaths.map((path) => `:(exclude)${path}`)];
 }
 
 function parseFastSummary(output: string): UserStats[] {
@@ -434,6 +532,21 @@ function commandDetails(commandResult: CommandResult): string {
 
 function isEmptyRepositoryLog(commandResult: CommandResult): boolean {
   return commandResult.exitCode === 128 && commandResult.output.toLowerCase().includes("does not have any commits yet");
+}
+
+export function normalizeSelectedPathsText(currentPaths: string, selectedPaths: string[]): string {
+  return normalizePathFilterText([currentPaths, ...selectedPaths].join("\n"));
+}
+
+function parseBranchLines(output: string): string[] {
+  return Array.from(
+    new Set(
+      output
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+    )
+  ).sort((left, right) => left.localeCompare(right));
 }
 
 function parseGitNumber(value: string): number {
