@@ -5,12 +5,12 @@ import {
   normalizeBranchScope,
   normalizeExcludeText,
   normalizePathFilterText,
-  type GitStatsState,
+  type GitMetricsState,
   type BranchScope,
   type StatsMode
-} from "@git-stats/shared/model";
+} from "@git-metrics/shared/model";
 
-export function normalizeViewState(state: Partial<GitStatsState> | undefined): GitStatsState {
+export function normalizeViewState(state: Partial<GitMetricsState> | undefined): GitMetricsState {
   return {
     mode: state?.mode === MODE_DETAILED ? MODE_DETAILED : MODE_FAST_SUMMARY,
     exclude: normalizeExcludeText(state?.exclude ?? ""),
@@ -28,7 +28,7 @@ export function viewStateFromValues(
   authorFilter: string,
   pathFilter: string,
   branchScope: BranchScope
-): GitStatsState {
+): GitMetricsState {
   return {
     mode: mode === MODE_DETAILED ? MODE_DETAILED : MODE_FAST_SUMMARY,
     exclude: normalizeExcludeText(exclude),

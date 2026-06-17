@@ -1,5 +1,5 @@
 {
-  "name": "vscode-git-stats-workspace",
+  "name": "vscode-git-metrics-workspace",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -21,8 +21,8 @@
     "coverage": "vitest run --coverage",
     "changeset": "changeset",
     "changeset:version": "changeset version",
-    "package": "turbo run package --filter=git-stats",
-    "publish": "turbo run publish --filter=git-stats"
+    "package": "turbo run package --filter=git-metrics",
+    "publish": "turbo run publish --filter=git-metrics"
   },
   "devDependencies": {
     "@changesets/changelog-github": "^0.7.0",

@@ -8,9 +8,9 @@
 
 ## Commands
 
-- Package-local verification is `pnpm --filter @git-stats/webview check`.
-- Package-local build is `pnpm --filter @git-stats/webview build`.
-- Package-local watcher is `pnpm --filter @git-stats/webview dev`.
+- Package-local verification is `pnpm --filter @git-metrics/webview check`.
+- Package-local build is `pnpm --filter @git-metrics/webview build`.
+- Package-local watcher is `pnpm --filter @git-metrics/webview dev`.
 - Prefer root `pnpm compile` when you need extension `media/main.js` and `media/main.css` refreshed.
 
 ## Package Shape
@@ -27,7 +27,7 @@
 - Vite outputs to `packages/webview/dist`.
 - The extension package copies `dist/main.js` and `dist/main.css` into `apps/extension/media`.
 - Do not edit `apps/extension/media/main.js` or `apps/extension/media/main.css` by hand.
-- Keep runtime dependencies minimal; Vite should bundle `@git-stats/shared` into the Webview asset.
+- Keep runtime dependencies minimal; Vite should bundle `@git-metrics/shared` into the Webview asset.
 
 ## Svelte And Webview Rules
 

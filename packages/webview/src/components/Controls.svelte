@@ -15,7 +15,7 @@
     type BranchInfo,
     type BranchRef,
     type BranchScope
-  } from "@git-stats/shared/model";
+  } from "@git-metrics/shared/model";
   import Icon from "./Icon.svelte";
   import type { DatePreset } from "../types";
 

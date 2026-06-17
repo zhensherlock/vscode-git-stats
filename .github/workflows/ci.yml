@@ -39,7 +39,7 @@ jobs:
       - name: Upload VSIX
         uses: actions/upload-artifact@v7
         with:
-          name: git-stats-vsix
+          name: git-metrics-vsix
           path: apps/extension/*.vsix
           if-no-files-found: error
 

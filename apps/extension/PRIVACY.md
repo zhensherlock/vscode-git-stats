@@ -1,6 +1,6 @@
 # Privacy
 
-Git Stats runs locally inside VS Code.
+Git Metrics runs locally inside VS Code.
 
 - It executes the configured Git binary against the open workspace.
 - It reads Git history needed to calculate author-level statistics.

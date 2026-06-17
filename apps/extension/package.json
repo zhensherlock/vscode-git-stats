@@ -1,7 +1,7 @@
 {
-  "name": "git-stats",
-  "displayName": "Git Stats",
-  "description": "Author-level Git activity stats for VS Code, with date, branch, user, path, exclude, copy, and CSV export workflows.",
+  "name": "git-metrics",
+  "displayName": "Git Metrics",
+  "description": "Git activity metrics for VS Code, with date, branch, user, path, exclude, copy, and CSV export workflows.",
   "version": "0.1.0",
   "publisher": "zhensherlock",
   "license": "MIT",
@@ -27,51 +27,51 @@
     "workspace"
   ],
   "activationEvents": [
-    "onView:gitStats.view",
-    "onCommand:gitStats.focus",
-    "onCommand:gitStats.refresh",
-    "onCommand:gitStats.copySelected",
-    "onCommand:gitStats.copyAll",
-    "onCommand:gitStats.exportCsv",
-    "onCommand:gitStats.openSettings"
+    "onView:gitMetrics.view",
+    "onCommand:gitMetrics.focus",
+    "onCommand:gitMetrics.refresh",
+    "onCommand:gitMetrics.copySelected",
+    "onCommand:gitMetrics.copyAll",
+    "onCommand:gitMetrics.exportCsv",
+    "onCommand:gitMetrics.openSettings"
   ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "gitStats.focus",
-        "title": "Git Stats: Focus View"
+        "command": "gitMetrics.focus",
+        "title": "Git Metrics: Focus View"
       },
       {
-        "command": "gitStats.refresh",
-        "title": "Git Stats: Refresh",
+        "command": "gitMetrics.refresh",
+        "title": "Git Metrics: Refresh",
         "icon": "$(refresh)"
       },
       {
-        "command": "gitStats.copySelected",
-        "title": "Git Stats: Copy Selected Rows",
+        "command": "gitMetrics.copySelected",
+        "title": "Git Metrics: Copy Selected Rows",
         "icon": "$(list-selection)"
       },
       {
-        "command": "gitStats.copyAll",
-        "title": "Git Stats: Copy Visible Rows",
+        "command": "gitMetrics.copyAll",
+        "title": "Git Metrics: Copy Visible Rows",
         "icon": "$(copy)"
       },
       {
-        "command": "gitStats.exportCsv",
-        "title": "Git Stats: Export CSV",
+        "command": "gitMetrics.exportCsv",
+        "title": "Git Metrics: Export CSV",
         "icon": "$(save-as)"
       },
       {
-        "command": "gitStats.openSettings",
-        "title": "Git Stats: Open Settings",
+        "command": "gitMetrics.openSettings",
+        "title": "Git Metrics: Open Settings",
         "icon": "$(gear)"
       }
     ],
     "configuration": {
-      "title": "Git Stats",
+      "title": "Git Metrics",
       "properties": {
-        "gitStats.mode": {
+        "gitMetrics.mode": {
           "type": "string",
           "enum": [
             "fast_summary",
@@ -82,19 +82,19 @@
             "Detailed"
           ],
           "default": "fast_summary",
-          "description": "The default stats mode used when the Git Stats view opens. Fast Summary omits commit counts and sorts by added lines; Detailed includes commit counts."
+          "description": "The default stats mode used when the Git Metrics view opens. Fast Summary omits commit counts and sorts by added lines; Detailed includes commit counts."
         },
-        "gitStats.exclude": {
+        "gitMetrics.exclude": {
           "type": "string",
           "default": "",
-          "description": "Newline-delimited paths to exclude from Git stats. Paths are relative to the workspace root and are normalized from backslashes to slashes."
+          "description": "Newline-delimited paths to exclude from Git metrics. Paths are relative to the workspace root and are normalized from backslashes to slashes."
         },
-        "gitStats.gitPath": {
+        "gitMetrics.gitPath": {
           "type": "string",
           "default": "git",
           "description": "Git executable path used for statistics commands."
         },
-        "gitStats.defaultMode": {
+        "gitMetrics.defaultMode": {
           "type": "string",
           "enum": [
             "Top-speed",
@@ -102,15 +102,15 @@
           ],
           "default": "Top-speed",
           "description": "Deprecated legacy mode setting kept for older VS Code builds.",
-          "deprecationMessage": "Use gitStats.mode with fast_summary or detailed."
+          "deprecationMessage": "Use gitMetrics.mode with fast_summary or detailed."
         }
       }
     },
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "gitStats",
-          "title": "Git Stats",
+          "id": "gitMetrics",
+          "title": "Git Metrics",
           "icon": "media/activity-icon.svg"
         }
       ]
@@ -118,33 +118,33 @@
     "menus": {
       "view/title": [
         {
-          "command": "gitStats.copySelected",
-          "when": "view == gitStats.view",
+          "command": "gitMetrics.copySelected",
+          "when": "view == gitMetrics.view",
           "group": "navigation@1"
         },
         {
-          "command": "gitStats.copyAll",
-          "when": "view == gitStats.view",
+          "command": "gitMetrics.copyAll",
+          "when": "view == gitMetrics.view",
           "group": "navigation@2"
         },
         {
-          "command": "gitStats.exportCsv",
-          "when": "view == gitStats.view",
+          "command": "gitMetrics.exportCsv",
+          "when": "view == gitMetrics.view",
           "group": "navigation@3"
         },
         {
-          "command": "gitStats.openSettings",
-          "when": "view == gitStats.view",
+          "command": "gitMetrics.openSettings",
+          "when": "view == gitMetrics.view",
           "group": "navigation@4"
         }
       ]
     },
     "views": {
-      "gitStats": [
+      "gitMetrics": [
         {
           "type": "webview",
-          "id": "gitStats.view",
-          "name": "Git Stats"
+          "id": "gitMetrics.view",
+          "name": "Git Metrics"
         }
       ]
     }
@@ -152,7 +152,7 @@
   "scripts": {
     "build": "pnpm run copy:webview-assets && tsdown",
     "check": "tsc -p ./ --noEmit",
-    "clean": "rimraf out git-stats-*.vsix",
+    "clean": "rimraf out git-metrics-*.vsix",
     "copy:webview-assets": "node scripts/copy-webview-assets.mjs",
     "dev": "tsdown --watch",
     "package": "vsce package --no-dependencies",
@@ -160,8 +160,8 @@
     "vscode:prepublish": "pnpm run build"
   },
   "devDependencies": {
-    "@git-stats/shared": "workspace:*",
-    "@git-stats/webview": "workspace:*",
+    "@git-metrics/shared": "workspace:*",
+    "@git-metrics/webview": "workspace:*",
     "@types/node": "^20.19.43",
     "@types/vscode": "^1.120.0",
     "@vscode/vsce": "^3.9.2",

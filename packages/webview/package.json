@@ -1,5 +1,5 @@
 {
-  "name": "@git-stats/webview",
+  "name": "@git-metrics/webview",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "dev": "vite build --watch"
   },
   "dependencies": {
-    "@git-stats/shared": "workspace:*",
+    "@git-metrics/shared": "workspace:*",
     "svelte": "^5.56.3"
   },
   "devDependencies": {

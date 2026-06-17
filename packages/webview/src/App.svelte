@@ -9,10 +9,10 @@
     normalizePathFilterText,
     type BranchInfo,
     type BranchScope,
-    type GitStatsState,
-    type GitStatsViewData,
+    type GitMetricsState,
+    type GitMetricsViewData,
     type StatsMode
-  } from "@git-stats/shared/model";
+  } from "@git-metrics/shared/model";
   import Controls from "./components/Controls.svelte";
   import StatePanel from "./components/StatePanel.svelte";
   import StatsTable from "./components/StatsTable.svelte";
@@ -41,8 +41,7 @@
   let branchScope: BranchScope = $state.raw(initialState.branchScope);
   let branchInfo: BranchInfo = $state.raw(window.__INITIAL_BRANCH_INFO__ ?? emptyBranchInfo);
   let dateRangeInvalid = $state(false);
-  let loading = $state(false);
-  let currentData = $state.raw<GitStatsViewData | null>(null);
+  let currentData = $state.raw<GitMetricsViewData | null>(null);
   let statePanel = $state.raw<StatePanelData | null>(null);
   let sortState: SortState = $state(defaultSortForMode(initialState.mode));
   const selectedAuthors = new SvelteSet<string>();
@@ -77,7 +76,6 @@
 
     if (message.type === "loading") {
       applyState(message.payload);
-      loading = true;
       dateRangeInvalid = false;
       statePanel = null;
       return;
@@ -89,7 +87,6 @@
       sortState = defaultSortForMode(currentData.mode);
       selectedAuthors.clear();
       lastSelectedIndex = -1;
-      loading = false;
       statePanel = null;
       return;
     }
@@ -161,11 +158,11 @@
     });
   }
 
-  function readState(): GitStatsState {
+  function readState(): GitMetricsState {
     return viewStateFromValues(mode, exclude, dateRange, authorFilter, pathFilter, branchScope);
   }
 
-  function applyState(state: Partial<GitStatsState> | undefined) {
+  function applyState(state: Partial<GitMetricsState> | undefined) {
     if (!state) {
       return;
     }
@@ -244,9 +241,8 @@
     currentData = null;
     selectedAuthors.clear();
     lastSelectedIndex = -1;
-    loading = false;
     statePanel = {
-      title: panel.title || "Git Stats",
+      title: panel.title || "Git Metrics",
       message: panel.message || "",
       details: panel.details,
       severity: panel.severity

@@ -8,8 +8,8 @@
 
 ## Commands
 
-- Package-local verification is `pnpm --filter @git-stats/shared check`.
-- Package-local build is `pnpm --filter @git-stats/shared build`.
+- Package-local verification is `pnpm --filter @git-metrics/shared check`.
+- Package-local build is `pnpm --filter @git-metrics/shared build`.
 - Package-local tests are included in root `pnpm test` and `pnpm coverage`.
 - Prefer root `pnpm check` when changing exported types or behavior used by other packages.
 
@@ -18,7 +18,7 @@
 - `src/model.ts` owns mode ids, settings normalization, and shared view data types.
 - `src/dateRanges.ts` mirrors the IntelliJ date range behavior.
 - `src/tableText.ts` owns TSV/CSV formatting for copy/export.
-- Public imports should use the exported subpaths: `@git-stats/shared/model`, `@git-stats/shared/date-ranges`, and `@git-stats/shared/table-text`.
+- Public imports should use the exported subpaths: `@git-metrics/shared/model`, `@git-metrics/shared/date-ranges`, and `@git-metrics/shared/table-text`.
 
 ## Build Rules
 

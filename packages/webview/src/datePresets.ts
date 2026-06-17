@@ -5,7 +5,7 @@ import {
   thisMonthDateRange,
   thisWeekDateTimeRange,
   type DateRange
-} from "@git-stats/shared/date-ranges";
+} from "@git-metrics/shared/date-ranges";
 import type { DatePreset } from "./types";
 
 export { formatDateRange, parseDateRange };

@@ -1,7 +1,7 @@
 <svelte:options runes={true} />
 
 <script lang="ts">
-  import type { StatsTableRow } from "@git-stats/shared/model";
+  import type { StatsTableRow } from "@git-metrics/shared/model";
   import { formatNumber, valueForColumn } from "../table";
   import type { Column, SortState } from "../types";
 
@@ -55,7 +55,7 @@
 
 <div class="table-shell">
   {#if rows.length > 0}
-    <table aria-label="Git stats">
+    <table aria-label="Git metrics">
       <thead>
         <tr>
           {#each columns as column (column.key)}

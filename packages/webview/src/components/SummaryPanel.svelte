@@ -1,7 +1,7 @@
 <svelte:options runes={true} />
 
 <script lang="ts">
-  import { MODE_DETAILED, type StatsMode } from "@git-stats/shared/model";
+  import { MODE_DETAILED, type StatsMode } from "@git-metrics/shared/model";
   import { formatNumber } from "../table";
   import type { SummaryTotals } from "../types";
 

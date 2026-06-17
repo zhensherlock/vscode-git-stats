@@ -14,26 +14,26 @@ import {
   parseExcludePaths,
   type BranchInfo,
   type BranchScope,
-  type GitStatsState,
+  type GitMetricsState,
   type StatsMode,
   type StatsTableRow
-} from "@git-stats/shared/model";
-import { formatGitDateTime, parseDateRange } from "@git-stats/shared/date-ranges";
+} from "@git-metrics/shared/model";
+import { formatGitDateTime, parseDateRange } from "@git-metrics/shared/date-ranges";
 
 const detailedSeparator = "\x1f";
 const gitRepositoryTimeoutMs = 10_000;
 const gitLogTimeoutMs = 60_000;
 const maxGitOutputBytes = 50 * 1024 * 1024;
 
-export interface GitStatsReport {
+export interface GitMetricsReport {
   mode: StatsMode;
   userStats: UserStats[];
 }
 
-export type GitStatsResult =
+export type GitMetricsResult =
   | {
       kind: "success";
-      report: GitStatsReport;
+      report: GitMetricsReport;
       workspaceName: string;
       workspacePath: string;
       repoPath: string;
@@ -57,7 +57,7 @@ export type BranchInfoResult =
       kind: "success";
       branchInfo: BranchInfo;
     }
-  | GitStatsFailure;
+  | GitMetricsFailure;
 
 interface UserStats {
   author: string;
@@ -92,10 +92,10 @@ interface CommandResult {
   exceptionMessage?: string;
 }
 
-type GitStatsFailure = Extract<GitStatsResult, { kind: "failure" }>;
-type StatsCollectionResult = { kind: "data"; userStats: UserStats[] } | GitStatsFailure;
+type GitMetricsFailure = Extract<GitMetricsResult, { kind: "failure" }>;
+type StatsCollectionResult = { kind: "data"; userStats: UserStats[] } | GitMetricsFailure;
 
-export async function collectGitStats(state: GitStatsState): Promise<GitStatsResult> {
+export async function collectGitMetrics(state: GitMetricsState): Promise<GitMetricsResult> {
   const workspaceFolder = getCurrentWorkspaceFolder();
   if (!workspaceFolder || !fs.existsSync(workspaceFolder.uri.fsPath)) {
     return failure("Unable to read project directory", "The project path is missing or unavailable.");
@@ -202,7 +202,7 @@ export async function collectBranchInfo(): Promise<BranchInfoResult> {
   };
 }
 
-export function rowsForReport(report: GitStatsReport): StatsTableRow[] {
+export function rowsForReport(report: GitMetricsReport): StatsTableRow[] {
   return report.userStats.map((item) => ({
     author: item.author,
     commitCount: report.mode === MODE_DETAILED ? item.commitCount : undefined,
@@ -212,7 +212,7 @@ export function rowsForReport(report: GitStatsReport): StatsTableRow[] {
   }));
 }
 
-async function checkRepository(cwd: string, gitPath: string): Promise<GitStatsFailure | undefined> {
+async function checkRepository(cwd: string, gitPath: string): Promise<GitMetricsFailure | undefined> {
   const commandResult = await runGit(cwd, gitPath, ["rev-parse", "--is-inside-work-tree"], gitRepositoryTimeoutMs);
   const commandFailureResult = commandFailure(commandResult);
   if (commandFailureResult) {
@@ -442,10 +442,10 @@ async function getRepoPath(cwd: string, gitPath: string): Promise<string> {
   return cwd;
 }
 
-function commandFailure(commandResult: CommandResult): GitStatsFailure | undefined {
+function commandFailure(commandResult: CommandResult): GitMetricsFailure | undefined {
   if (commandResult.timedOut) {
     return failure(
-      "Git stats timed out",
+      "Git metrics timed out",
       "The repository or date range is large. Try a smaller date range or Fast Summary.",
       commandDetails(commandResult)
     );
@@ -471,7 +471,7 @@ function commandFailure(commandResult: CommandResult): GitStatsFailure | undefin
   return undefined;
 }
 
-function gitFailureToResult(reason: GitFailureReason, details?: string): GitStatsFailure {
+function gitFailureToResult(reason: GitFailureReason, details?: string): GitMetricsFailure {
   const summary = summarize(details);
   switch (reason) {
     case "NOT_GIT_REPOSITORY":
@@ -484,16 +484,16 @@ function gitFailureToResult(reason: GitFailureReason, details?: string): GitStat
       return failure("Unable to run Git", "Check the Git executable configured in VS Code settings.", details, true);
     case "TIMEOUT":
       return failure(
-        "Git stats timed out",
+        "Git metrics timed out",
         "The repository or date range is large. Try a smaller date range or Fast Summary.",
         details
       );
     case "COMMAND_FAILED":
-      return failure("Git stats failed", `Git returned an error: ${summary}`, details);
+      return failure("Git metrics failed", `Git returned an error: ${summary}`, details);
   }
 }
 
-function failure(title: string, message: string, details?: string, notify = false): GitStatsFailure {
+function failure(title: string, message: string, details?: string, notify = false): GitMetricsFailure {
   return {
     kind: "failure",
     title,
@@ -566,7 +566,7 @@ function getCurrentWorkspaceFolder(): vscode.WorkspaceFolder | undefined {
 }
 
 function getConfiguredGitPath(): string {
-  const configuredPath = vscode.workspace.getConfiguration("gitStats").get<string>("gitPath");
+  const configuredPath = vscode.workspace.getConfiguration("gitMetrics").get<string>("gitPath");
   return configuredPath?.trim() || "git";
 }
 

@@ -68,10 +68,10 @@ importers:
 
   apps/extension:
     devDependencies:
-      '@git-stats/shared':
+      '@git-metrics/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@git-stats/webview':
+      '@git-metrics/webview':
         specifier: workspace:*
         version: link:../../packages/webview
       '@types/node':
@@ -98,7 +98,7 @@ importers:
 
   packages/webview:
     dependencies:
-      '@git-stats/shared':
+      '@git-metrics/shared':
         specifier: workspace:*
         version: link:../shared
       svelte:

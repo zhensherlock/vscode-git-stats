@@ -13,7 +13,7 @@ export default defineConfig({
     lib: {
       entry: path.resolve(__dirname, "src/main.ts"),
       formats: ["iife"],
-      name: "GitStatsWebview",
+      name: "GitMetricsWebview",
       fileName: () => "main.js"
     },
     rollupOptions: {

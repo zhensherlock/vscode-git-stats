@@ -1,7 +1,7 @@
 import * as path from "path";
 import * as vscode from "vscode";
-import { formatDateRange, parseDateRange } from "@git-stats/shared/date-ranges";
-import { collectBranchInfo, collectGitStats, normalizeSelectedPathsText, rowsForReport } from "./gitStatsService";
+import { formatDateRange, parseDateRange } from "@git-metrics/shared/date-ranges";
+import { collectBranchInfo, collectGitMetrics, normalizeSelectedPathsText, rowsForReport } from "./gitMetricsService";
 import {
   MODE_FAST_SUMMARY,
   defaultBranchScope,
@@ -11,27 +11,27 @@ import {
   normalizePathFilterText,
   type BranchInfo,
   normalizeStatsMode,
-  type GitStatsState,
-  type GitStatsViewData,
+  type GitMetricsState,
+  type GitMetricsViewData,
   type TableSnapshot
-} from "@git-stats/shared/model";
-import { snapshotToCsv, snapshotToTsv } from "@git-stats/shared/table-text";
+} from "@git-metrics/shared/model";
+import { snapshotToCsv, snapshotToTsv } from "@git-metrics/shared/table-text";
 
-const stateKey = "gitStats.state";
+const stateKey = "gitMetrics.state";
 
 type IncomingMessage =
-  | { type: "ready"; payload?: Partial<GitStatsState> }
-  | { type: "refresh"; payload?: Partial<GitStatsState> }
+  | { type: "ready"; payload?: Partial<GitMetricsState> }
+  | { type: "refresh"; payload?: Partial<GitMetricsState> }
   | { type: "copy"; payload?: { snapshot?: TableSnapshot; selectedOnly?: boolean } }
   | { type: "exportCsv"; payload?: { snapshot?: TableSnapshot } }
   | { type: "selectPaths"; payload?: { currentPaths?: string } }
   | { type: "openSettings" };
 
-export class GitStatsViewProvider implements vscode.WebviewViewProvider {
-  public static readonly viewType = "gitStats.view";
+export class GitMetricsViewProvider implements vscode.WebviewViewProvider {
+  public static readonly viewType = "gitMetrics.view";
 
   private view?: vscode.WebviewView;
-  private state: GitStatsState;
+  private state: GitMetricsState;
   private branchInfo: BranchInfo = emptyBranchInfo;
   private refreshRun = 0;
 
@@ -40,10 +40,10 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
     this.context.subscriptions.push(
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (
-          event.affectsConfiguration("gitStats.mode") ||
-          event.affectsConfiguration("gitStats.defaultMode") ||
-          event.affectsConfiguration("gitStats.exclude") ||
-          event.affectsConfiguration("gitStats.gitPath")
+          event.affectsConfiguration("gitMetrics.mode") ||
+          event.affectsConfiguration("gitMetrics.defaultMode") ||
+          event.affectsConfiguration("gitMetrics.exclude") ||
+          event.affectsConfiguration("gitMetrics.gitPath")
         ) {
           this.state = this.normalizeState(this.state);
           if (this.view) {
@@ -69,10 +69,10 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
   }
 
   public async focus() {
-    await vscode.commands.executeCommand("workbench.view.extension.gitStats");
+    await vscode.commands.executeCommand("workbench.view.extension.gitMetrics");
   }
 
-  public async refresh(payload?: Partial<GitStatsState>) {
+  public async refresh(payload?: Partial<GitMetricsState>) {
     if (!this.view) {
       await this.focus();
       if (!this.view) {
@@ -92,13 +92,13 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
     });
 
     try {
-      const result = await collectGitStats(this.state);
+      const result = await collectGitMetrics(this.state);
       if (run !== this.refreshRun) {
         return;
       }
 
       if (result.kind === "success") {
-        const payload: GitStatsViewData = {
+        const payload: GitMetricsViewData = {
           mode: result.report.mode,
           workspaceName: result.workspaceName,
           workspacePath: result.workspacePath,
@@ -139,7 +139,7 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
         type: "state",
         payload: {
           state: this.state,
-          title: "Git stats failed unexpectedly",
+          title: "Git metrics failed unexpectedly",
           message: `Unexpected error: ${message}`,
           severity: "error"
         }
@@ -160,7 +160,7 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
   }
 
   public openSettings() {
-    void vscode.commands.executeCommand("workbench.action.openSettings", "@ext:zhensherlock.git-stats");
+    void vscode.commands.executeCommand("workbench.action.openSettings", "@ext:zhensherlock.git-metrics");
   }
 
   private async handleMessage(message: IncomingMessage) {
@@ -205,7 +205,7 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
     }
 
     await vscode.env.clipboard.writeText(snapshotToTsv(snapshot));
-    void vscode.window.showInformationMessage("Copied Git stats rows.");
+    void vscode.window.showInformationMessage("Copied Git metrics rows.");
   }
 
   private async exportSnapshot(snapshot: TableSnapshot | undefined) {
@@ -227,7 +227,7 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
 
     const finalUri = ensureCsvExtension(targetUri);
     await vscode.workspace.fs.writeFile(finalUri, new TextEncoder().encode(snapshotToCsv(snapshot)));
-    void vscode.window.showInformationMessage(`Exported Git stats to ${finalUri.fsPath}`);
+    void vscode.window.showInformationMessage(`Exported Git metrics to ${finalUri.fsPath}`);
   }
 
   private async selectPaths(currentPaths: string | undefined) {
@@ -264,12 +264,12 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
     if (!folder) {
       return undefined;
     }
-    return vscode.Uri.file(path.join(folder.uri.fsPath, "git-stats.csv"));
+    return vscode.Uri.file(path.join(folder.uri.fsPath, "git-metrics.csv"));
   }
 
-  private getInitialState(): GitStatsState {
-    const persistedState = this.context.workspaceState.get<Partial<GitStatsState>>(stateKey);
-    const config = vscode.workspace.getConfiguration("gitStats");
+  private getInitialState(): GitMetricsState {
+    const persistedState = this.context.workspaceState.get<Partial<GitMetricsState>>(stateKey);
+    const config = vscode.workspace.getConfiguration("gitMetrics");
     const configuredMode = config.get("mode", config.get("defaultMode", MODE_FAST_SUMMARY));
 
     return this.normalizeState({
@@ -283,8 +283,8 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
     });
   }
 
-  private normalizeState(value: Partial<GitStatsState>): GitStatsState {
-    const config = vscode.workspace.getConfiguration("gitStats");
+  private normalizeState(value: Partial<GitMetricsState>): GitMetricsState {
+    const config = vscode.workspace.getConfiguration("gitMetrics");
     const configuredMode = config.get("mode", config.get("defaultMode", MODE_FAST_SUMMARY));
     const dateRangeText = typeof value.dateRange === "string" ? value.dateRange.trim() : "";
     const parsedRange = dateRangeText ? parseDateRange(dateRangeText) : undefined;
@@ -326,7 +326,7 @@ export class GitStatsViewProvider implements vscode.WebviewViewProvider {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${webview.cspSource}; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
   <link rel="stylesheet" href="${styleUri}">
-  <title>Git Stats</title>
+  <title>Git Metrics</title>
 </head>
 <body>
   <div id="app"></div>

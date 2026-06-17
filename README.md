@@ -1,13 +1,13 @@
-# Git Stats for VS Code
+# Git Metrics for VS Code
 
 Author-level Git activity statistics inside VS Code.
 
 [![CI][ci-shield]][ci-link]
 [![License: MIT][license-shield]][license-link]
 
-Git Stats turns the local Git history of the current VS Code workspace into a
-clear author-level activity report. It is the VS Code implementation of
-[GitStats for IntelliJ Platform IDEs][intellij-version], and keeps the same core
+Git Metrics turns the local Git history of the current VS Code workspace into a
+clear author-level activity report. It is the VS Code implementation of the
+[IntelliJ Platform version][intellij-version], and keeps the same core
 statistics behavior while using a VS Code Activity Bar webview.
 
 ## Features
@@ -25,7 +25,7 @@ statistics behavior while using a VS Code Activity Bar webview.
   any workspace-relative paths.
 - **Shareable results:** copy selected rows, copy all visible rows, or export
   the visible table to CSV.
-- **Privacy-friendly by design:** Git Stats runs local Git commands only. It
+- **Privacy-friendly by design:** Git Metrics runs local Git commands only. It
   does not send source code, commit history, file paths, author data, telemetry,
   or statistics to external services.
 
@@ -34,7 +34,7 @@ statistics behavior while using a VS Code Activity Bar webview.
 Requirements:
 
 - VS Code 1.120 or newer.
-- Git available on `PATH`, or configured through `gitStats.gitPath`.
+- Git available on `PATH`, or configured through `gitMetrics.gitPath`.
 - A folder opened inside a Git work tree.
 
 For local installation from this repository:
@@ -44,14 +44,14 @@ pnpm install
 pnpm package
 ```
 
-The VSIX is written to `apps/extension/git-stats-<version>.vsix`. Install it
+The VSIX is written to `apps/extension/git-metrics-<version>.vsix`. Install it
 with VS Code's **Extensions: Install from VSIX...** command.
 
 ## Usage
 
 1. Open a Git-backed folder in VS Code.
-2. Open the **Git Stats** view from the Activity Bar, or run
-   **Git Stats: Focus View** from the Command Palette.
+2. Open the **Git Metrics** view from the Activity Bar, or run
+   **Git Metrics: Focus View** from the Command Palette.
 3. Use the toolbar chips to choose a date range, branch scope, user filter, or
    temporary path include filter. Date presets are available for This Week,
    Last 7 Days, and This Month. Custom input accepts `yyyy-MM-dd - yyyy-MM-dd`,
@@ -71,12 +71,12 @@ matching the IntelliJ version's table behavior.
 
 ## Settings
 
-| Setting                | Default        | Description                                                                |
-| ---------------------- | -------------- | -------------------------------------------------------------------------- |
-| `gitStats.mode`        | `fast_summary` | Default mode for the Git Stats view.                                       |
-| `gitStats.exclude`     | empty          | Newline-delimited paths to exclude. Backslashes are normalized to slashes. |
-| `gitStats.gitPath`     | `git`          | Git executable path used for statistics commands.                          |
-| `gitStats.defaultMode` | `Top-speed`    | Deprecated legacy setting kept for older VS Code builds.                   |
+| Setting                  | Default        | Description                                                                |
+| ------------------------ | -------------- | -------------------------------------------------------------------------- |
+| `gitMetrics.mode`        | `fast_summary` | Default mode for the Git Metrics view.                                     |
+| `gitMetrics.exclude`     | empty          | Newline-delimited paths to exclude. Backslashes are normalized to slashes. |
+| `gitMetrics.gitPath`     | `git`          | Git executable path used for statistics commands.                          |
+| `gitMetrics.defaultMode` | `Top-speed`    | Deprecated legacy setting kept for older VS Code builds.                   |
 
 Stored mode ids are `fast_summary` and `detailed`. Legacy values such as
 `Top-speed`, `Advanced`, `Fast Summary`, and `Detailed` are normalized for
@@ -103,16 +103,16 @@ validated and passed before excluded pathspecs, matching the IntelliJ version.
 
 This repository is a pnpm workspace orchestrated by Turborepo.
 
-| Path                                         | Purpose                                                             |
-| -------------------------------------------- | ------------------------------------------------------------------- |
-| `apps/extension`                             | VS Code extension host package, Marketplace manifest, and VSIX.     |
-| `apps/extension/src/extension.ts`            | Registers the webview view provider and contributed commands.       |
-| `apps/extension/src/gitStatsViewProvider.ts` | Owns webview state, copy/export actions, settings, and messaging.   |
-| `apps/extension/src/gitStatsService.ts`      | Validates repositories, runs Git, handles timeouts, and parses log. |
-| `packages/shared`                            | Framework-neutral models, date ranges, and TSV/CSV formatting.      |
-| `packages/webview`                           | Svelte 5 webview app bundled by Vite into extension media assets.   |
-| `apps/extension/README.md`                   | Extension Marketplace README.                                       |
-| `.github/workflows/ci.yml`                   | Lint, format check, type check, coverage, and VSIX packaging.       |
+| Path                                           | Purpose                                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| `apps/extension`                               | VS Code extension host package, Marketplace manifest, and VSIX.     |
+| `apps/extension/src/extension.ts`              | Registers the webview view provider and contributed commands.       |
+| `apps/extension/src/gitMetricsViewProvider.ts` | Owns webview state, copy/export actions, settings, and messaging.   |
+| `apps/extension/src/gitMetricsService.ts`      | Validates repositories, runs Git, handles timeouts, and parses log. |
+| `packages/shared`                              | Framework-neutral models, date ranges, and TSV/CSV formatting.      |
+| `packages/webview`                             | Svelte 5 webview app bundled by Vite into extension media assets.   |
+| `apps/extension/README.md`                     | Extension Marketplace README.                                       |
+| `.github/workflows/ci.yml`                     | Lint, format check, type check, coverage, and VSIX packaging.       |
 
 The webview build writes `packages/webview/dist/main.js` and `main.css`.
 `apps/extension/scripts/copy-webview-assets.mjs` copies those files into
@@ -152,7 +152,7 @@ Useful commands:
 ## Packaging and Publishing
 
 The extension package uses `@vscode/vsce`; the root `pnpm package` task writes
-`apps/extension/git-stats-<version>.vsix`.
+`apps/extension/git-metrics-<version>.vsix`.
 
 ```bash
 pnpm install
@@ -166,7 +166,7 @@ Before publishing:
 1. Confirm `publisher` in `apps/extension/package.json` matches the Marketplace
    publisher ID.
 2. Create an Azure DevOps Personal Access Token with Marketplace `Manage` scope.
-3. Run `pnpm --filter git-stats exec vsce login <publisher-id>` and paste the
+3. Run `pnpm --filter git-metrics exec vsce login <publisher-id>` and paste the
    PAT.
 4. Run `pnpm publish`.
 
@@ -193,9 +193,9 @@ For code changes:
    `apps/extension/media/main.js` or `apps/extension/media/main.css`.
 6. Prefer VS Code APIs for extension host behavior and keep webview CSP strict.
 7. Add or update tests when changing shared parsing, date range, table export, or
-   Git stats behavior.
+   Git metrics behavior.
 8. For package-visible or user-facing changes, run `pnpm changeset` and select
-   `git-stats`.
+   `git-metrics`.
 
 Before opening a pull request, run:
 

@@ -42,7 +42,7 @@ export type BranchScope =
   | { type: typeof BRANCH_SCOPE_SELECTED; branches: SelectedBranch[] }
   | { type: typeof BRANCH_SCOPE_CUSTOM; revisionRange: string };
 
-export interface GitStatsState {
+export interface GitMetricsState {
   mode: StatsMode;
   exclude: string;
   dateRange: string;
@@ -59,7 +59,7 @@ export interface StatsTableRow {
   modifiedFileCount: number;
 }
 
-export interface GitStatsViewData {
+export interface GitMetricsViewData {
   mode: StatsMode;
   workspaceName: string;
   workspacePath: string;

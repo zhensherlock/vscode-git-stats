@@ -14,6 +14,6 @@ export default defineConfig({
   outExtensions: () => ({ js: ".js" }),
   deps: {
     neverBundle: ["vscode"],
-    alwaysBundle: ["@git-stats/shared"]
+    alwaysBundle: ["@git-metrics/shared"]
   }
 });

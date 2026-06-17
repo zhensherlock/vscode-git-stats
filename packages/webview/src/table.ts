@@ -1,4 +1,4 @@
-import { MODE_DETAILED, type StatsMode, type StatsTableRow } from "@git-stats/shared/model";
+import { MODE_DETAILED, type StatsMode, type StatsTableRow } from "@git-metrics/shared/model";
 import type { Column, SortKey, SortState, SummaryTotals } from "./types";
 
 const numberFormatter = new Intl.NumberFormat();

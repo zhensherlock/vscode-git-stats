@@ -1,4 +1,4 @@
-# git-stats
+# git-metrics
 
 ## 0.1.0
 
@@ -10,4 +10,4 @@
 
 ### Patch Changes
 
-- [`73dca16`](https://github.com/zhensherlock/vscode-git-stats/commit/73dca164ee79e6010fdcdf14bedc53094d494f43) Thanks [@zhensherlock](https://github.com/zhensherlock)! - Restyle the Git Stats Webview to match the refreshed dark panel mockup, with compact filters, metric cards, author avatars, and bottom actions.
+- [`73dca16`](https://github.com/zhensherlock/vscode-git-stats/commit/73dca164ee79e6010fdcdf14bedc53094d494f43) Thanks [@zhensherlock](https://github.com/zhensherlock)! - Restyle the Git Metrics Webview to match the refreshed dark panel mockup, with compact filters, metric cards, author avatars, and bottom actions.

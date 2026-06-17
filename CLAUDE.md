@@ -1,4 +1,4 @@
-# CLAUDE.md - Git Stats Workspace
+# CLAUDE.md - Git Metrics Workspace
 
 Use `AGENTS.md` as the primary project instruction file.
 
